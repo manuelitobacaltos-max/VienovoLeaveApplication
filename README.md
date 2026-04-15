@@ -1,0 +1,2 @@
+# VienovoLeaveApplication
+Human Resources Manifesto
