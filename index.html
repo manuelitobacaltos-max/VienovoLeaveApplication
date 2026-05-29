@@ -1,149 +1,364 @@
-<div style="padding: 1rem 0;">
-  <h2 class="sr-only">SCADA to SAP integration POC dashboard with transformation metrics, pipeline flow, and bulk mode throughput.</h2>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vienovo Goods Issue System (Enhanced Frontend)</title>
+  <style>
+    :root {
+      --primary: #2563eb; --primary-hover: #1d4ed8;
+      --success: #16a34a; --warning: #ca8a04; --danger: #dc2626;
+      --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+      --border: #cbd5e1; --shadow: 0 4px 12px rgba(0,0,0,0.08);
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 40px; }
+    
+    header { background: var(--card); padding: 16px 24px; box-shadow: var(--shadow); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    h1 { font-size: 1.4rem; font-weight: 700; color: var(--primary); }
+    
+    .nav { display: flex; gap: 8px; }
+    .nav button { padding: 8px 14px; border: none; background: #e2e8f0; border-radius: 8px; cursor: pointer; font-weight: 500; transition: 0.2s; }
+    .nav button.active { background: var(--primary); color: white; }
+    .nav button:hover:not(.active) { background: #cbd5e1; }
+    
+    .container { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.3s; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 20px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+    label { display: block; font-weight: 500; margin-bottom: 4px; color: var(--muted); font-size: 0.9rem; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; transition: 0.2s; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37,99,235,0.1); }
+    
+    .btn { padding: 10px 16px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-sm { padding: 6px 10px; font-size: 0.85rem; }
+    
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f1f5f9; font-weight: 600; color: var(--muted); }
+    tr:hover { background: #f8fafc; }
+    
+    .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+    .badge-pending { background: #fef08a; color: #854d0e; }
+    .badge-approved { background: #bbf7d0; color: #166534; }
+    .badge-rejected { background: #fecaca; color: #991b1b; }
+    .badge-released { background: #dbeafe; color: #1e40af; }
+    
+    .upload-area { border: 2px dashed var(--border); padding: 20px; text-align: center; border-radius: var(--radius); cursor: pointer; transition: 0.2s; }
+    .upload-area:hover { border-color: var(--primary); background: #f0f9ff; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: white; padding: 12px 16px; border-radius: 8px; box-shadow: var(--shadow); opacity: 0; transition: 0.3s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateY(-5px); }
+    
+    .search-box { display: flex; gap: 8px; margin-bottom: 12px; }
+    .empty-state { text-align: center; padding: 30px; color: var(--muted); }
+    .hidden { display: none; }
+    .actions { display: flex; gap: 6px; }
+  </style>
+</head>
+<body>
 
-  <div style="margin-bottom: 1.5rem;">
-    <div style="display: inline-block; background: var(--color-background-info); color: var(--color-text-info); font-size: 12px; padding: 4px 12px; border-radius: var(--border-radius-md); margin-bottom: 8px;">POC — Vienovo Bulacan</div>
-    <h2 style="margin: 0 0 4px 0;">SCADA to SAP upload builder</h2>
-    <p style="margin: 0; font-size: 14px; color: var(--color-text-secondary);">Allix → SCADA batch → R Shiny → SAP CO11N. Eliminates manual encoding, print-and-retype, and the missing reconciliation step.</p>
-  </div>
+<header>
+  <h1>📦 Vienovo Goods Issue</h1>
+  <nav class="nav">
+    <button class="active" onclick="switchTab('setup')">⚙️ Setup</button>
+    <button onclick="switchTab('request')">📝 New Request</button>
+    <button onclick="switchTab('track')">🔍 Track</button>
+    <button onclick="switchTab('inventory')">📊 Inventory</button>
+  </nav>
+</header>
 
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 1.5rem;">
-    <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem;">
-      <p style="font-size: 13px; color: var(--color-text-secondary); margin: 0 0 6px 0;">Batches transformed</p>
-      <p style="font-size: 24px; font-weight: 500; margin: 0;">5,062</p>
-      <p style="font-size: 12px; color: var(--color-text-tertiary); margin: 4px 0 0 0;">Jan 2025 – Apr 2026</p>
+<main class="container">
+  <!-- SETUP -->
+  <section id="setup" class="view active">
+    <div class="card">
+      <h2>📥 Data Import & Configuration</h2>
+      <p style="color:var(--muted); margin: 8px 0 16px;">Upload your CSV files to populate the system. Data is saved locally in your browser.</p>
+      <div class="form-grid">
+        <div class="upload-area" onclick="document.getElementById('empFile').click()">
+          👤 Employees CSV
+          <input type="file" id="empFile" accept=".csv" class="hidden" onchange="loadCSV('employees', this)">
+        </div>
+        <div class="upload-area" onclick="document.getElementById('itemFile').click()">
+          📦 Spare Parts CSV
+          <input type="file" id="itemFile" accept=".csv" class="hidden" onchange="loadCSV('items', this)">
+        </div>
+      </div>
+      <div style="margin-top:16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <label style="margin:0;">Current User:</label>
+        <select id="currentUser" style="max-width:300px;"><option value="">-- Select after upload --</option></select>
+        <button class="btn btn-primary" onclick="saveSetup()">💾 Save Setup</button>
+        <button class="btn btn-danger" onclick="clearAllData()">🗑️ Clear All Data</button>
+      </div>
+      <div id="setupStatus" style="margin-top:10px; font-size:0.85rem; color:var(--muted);"></div>
     </div>
-    <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem;">
-      <p style="font-size: 13px; color: var(--color-text-secondary); margin: 0 0 6px 0;">Total yield</p>
-      <p style="font-size: 24px; font-weight: 500; margin: 0;">29,990</p>
-      <p style="font-size: 12px; color: var(--color-text-tertiary); margin: 4px 0 0 0;">metric tons (kg ÷ 1000)</p>
-    </div>
-    <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem;">
-      <p style="font-size: 13px; color: var(--color-text-secondary); margin: 0 0 6px 0;">Variance batches</p>
-      <p style="font-size: 24px; font-weight: 500; margin: 0;">164</p>
-      <p style="font-size: 12px; color: var(--color-text-tertiary); margin: 4px 0 0 0;">3.2% flagged as VAR</p>
-    </div>
-    <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem;">
-      <p style="font-size: 13px; color: var(--color-text-secondary); margin: 0 0 6px 0;">Bulk throughput</p>
-      <p style="font-size: 24px; font-weight: 500; margin: 0;">~480K</p>
-      <p style="font-size: 12px; color: var(--color-text-tertiary); margin: 4px 0 0 0;">rows / sec (DuckDB)</p>
-    </div>
-  </div>
+  </section>
 
-  <h3 style="margin: 0 0 12px 0;">Pipeline flow</h3>
-  <div style="display: grid; grid-template-columns: 1fr 24px 1fr 24px 1fr 24px 1fr; gap: 6px; align-items: stretch; margin-bottom: 1.5rem;">
-    <div style="background: #F1EFE8; border-radius: var(--border-radius-md); padding: 12px;">
-      <p style="font-size: 11px; color: #5F5E5A; margin: 0 0 4px 0;">Source</p>
-      <p style="font-size: 14px; font-weight: 500; color: #2C2C2A; margin: 0;">Allix</p>
-      <p style="font-size: 11px; color: #5F5E5A; margin: 2px 0 0 0;">Formula master</p>
+  <!-- REQUEST -->
+  <section id="request" class="view">
+    <div class="card">
+      <h2>📝 New Goods Issue Request</h2>
+      <p style="color:var(--muted); margin: 6px 0 16px;">User: <strong id="reqUserDisplay">-</strong></p>
+      <form id="requestForm" onsubmit="submitRequest(event)">
+        <div class="form-grid">
+          <div>
+            <label>Approver *</label>
+            <select id="approverSelect" required><option value="">-- Select --</option></select>
+          </div>
+          <div>
+            <label>Item *</label>
+            <input list="itemList" id="itemInput" placeholder="Search item code or name..." required>
+            <datalist id="itemList"></datalist>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <div style="flex:1;"><label>Quantity *</label><input type="number" id="qty" min="1" step="any" required></div>
+            <div style="flex:1;"><label>Unit</label><input type="text" id="unit" value="pcs" placeholder="pcs, kg, L, etc."></div>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label>Justification / Purpose *</label>
+          <textarea id="justification" rows="3" required placeholder="Reason for request..."></textarea>
+        </div>
+        <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+          <button type="submit" class="btn btn-primary">📤 Submit Request</button>
+        </div>
+      </form>
     </div>
-    <div style="display: flex; align-items: center; justify-content: center; color: var(--color-text-secondary);"><i class="ti ti-arrow-right" aria-hidden="true"></i></div>
-    <div style="background: #F1EFE8; border-radius: var(--border-radius-md); padding: 12px;">
-      <p style="font-size: 11px; color: #5F5E5A; margin: 0 0 4px 0;">Plant floor</p>
-      <p style="font-size: 14px; font-weight: 500; color: #2C2C2A; margin: 0;">SCADA</p>
-      <p style="font-size: 11px; color: #5F5E5A; margin: 2px 0 0 0;">Batch records</p>
-    </div>
-    <div style="display: flex; align-items: center; justify-content: center; color: var(--color-text-secondary);"><i class="ti ti-arrow-right" aria-hidden="true"></i></div>
-    <div style="background: #EEEDFE; border-radius: var(--border-radius-md); padding: 12px;">
-      <p style="font-size: 11px; color: #3C3489; margin: 0 0 4px 0;">Middleware</p>
-      <p style="font-size: 14px; font-weight: 500; color: #26215C; margin: 0;">R Shiny</p>
-      <p style="font-size: 11px; color: #3C3489; margin: 2px 0 0 0;">Transform + validate</p>
-    </div>
-    <div style="display: flex; align-items: center; justify-content: center; color: var(--color-text-secondary);"><i class="ti ti-arrow-right" aria-hidden="true"></i></div>
-    <div style="background: #E1F5EE; border-radius: var(--border-radius-md); padding: 12px;">
-      <p style="font-size: 11px; color: #085041; margin: 0 0 4px 0;">Target</p>
-      <p style="font-size: 14px; font-weight: 500; color: #04342C; margin: 0;">SAP CO11N</p>
-      <p style="font-size: 11px; color: #085041; margin: 2px 0 0 0;">Process order confirm</p>
-    </div>
-  </div>
+  </section>
 
-  <h3 style="margin: 0 0 12px 0;">SAP-ready output preview</h3>
-  <div style="background: var(--color-background-primary); border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); padding: 12px; margin-bottom: 1.5rem; overflow-x: auto;">
-    <table style="width: 100%; font-size: 12px; font-family: var(--font-mono); border-collapse: collapse;">
-      <thead>
-        <tr style="border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-secondary);">
-          <th style="text-align: left; padding: 6px 8px; font-weight: 500;">ORDERID</th>
-          <th style="text-align: left; padding: 6px 8px; font-weight: 500;">POSTG_DATE</th>
-          <th style="text-align: right; padding: 6px 8px; font-weight: 500;">YIELD</th>
-          <th style="text-align: left; padding: 6px 8px; font-weight: 500;">MATERIAL</th>
-          <th style="text-align: left; padding: 6px 8px; font-weight: 500;">PLANT</th>
-          <th style="text-align: left; padding: 6px 8px; font-weight: 500;">WORK_CENTER</th>
-          <th style="text-align: left; padding: 6px 8px; font-weight: 500;">REASON</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr style="border-bottom: 0.5px solid var(--color-border-tertiary);"><td style="padding: 6px 8px;">P25010160001</td><td style="padding: 6px 8px;">20250101</td><td style="text-align: right; padding: 6px 8px;">3920.2</td><td style="padding: 6px 8px;">FG-100004</td><td style="padding: 6px 8px;">PH01</td><td style="padding: 6px 8px;">FM-L6-MIX</td><td style="padding: 6px 8px; color: var(--color-text-tertiary);">—</td></tr>
-        <tr style="border-bottom: 0.5px solid var(--color-border-tertiary);"><td style="padding: 6px 8px;">P25010170001</td><td style="padding: 6px 8px;">20250101</td><td style="text-align: right; padding: 6px 8px;">6130.6</td><td style="padding: 6px 8px;">FG-100010</td><td style="padding: 6px 8px;">PH01</td><td style="padding: 6px 8px;">FM-L7-MIX</td><td style="padding: 6px 8px; color: var(--color-text-tertiary);">—</td></tr>
-        <tr style="border-bottom: 0.5px solid var(--color-border-tertiary);"><td style="padding: 6px 8px;">P25010180001</td><td style="padding: 6px 8px;">20250101</td><td style="text-align: right; padding: 6px 8px;">8113.1</td><td style="padding: 6px 8px;">FG-100010</td><td style="padding: 6px 8px;">PH02</td><td style="padding: 6px 8px;">FM-L8-MIX</td><td style="padding: 6px 8px; color: var(--color-text-tertiary);">—</td></tr>
-        <tr><td style="padding: 6px 8px;">P25010260003</td><td style="padding: 6px 8px;">20250102</td><td style="text-align: right; padding: 6px 8px;">3552.4</td><td style="padding: 6px 8px;">FG-100001</td><td style="padding: 6px 8px;">PH01</td><td style="padding: 6px 8px;">FM-L6-MIX</td><td style="padding: 6px 8px;"><span style="background: #FAEEDA; color: #633806; padding: 2px 8px; border-radius: var(--border-radius-md); font-size: 11px;">VAR</span></td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3 style="margin: 0 0 12px 0;">Pain points addressed</h3>
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px; margin-bottom: 1.5rem;">
-    <div style="display: flex; gap: 10px; padding: 10px 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);">
-      <i class="ti ti-check" style="font-size: 18px; color: var(--color-text-success); flex-shrink: 0;" aria-hidden="true"></i>
-      <div>
-        <p style="font-size: 14px; font-weight: 500; margin: 0;">Data entry errors</p>
-        <p style="font-size: 12px; color: var(--color-text-secondary); margin: 2px 0 0 0;">Auto-generated, no typing</p>
+  <!-- TRACK -->
+  <section id="track" class="view">
+    <div class="card">
+      <h2>🔍 Request Tracking & Approvals</h2>
+      <div class="search-box">
+        <input type="text" id="trackSearch" placeholder="Search by ID, requester, or status..." oninput="renderRequests()">
+        <button class="btn btn-sm btn-primary" onclick="exportRequests()">📥 Export</button>
+      </div>
+      <div id="requestsTableContainer">
+        <div class="empty-state">No requests yet. Submit one first.</div>
       </div>
     </div>
-    <div style="display: flex; gap: 10px; padding: 10px 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);">
-      <i class="ti ti-check" style="font-size: 18px; color: var(--color-text-success); flex-shrink: 0;" aria-hidden="true"></i>
-      <div>
-        <p style="font-size: 14px; font-weight: 500; margin: 0;">Version mismatch</p>
-        <p style="font-size: 12px; color: var(--color-text-secondary); margin: 2px 0 0 0;">RECIPE_VER preserved</p>
-      </div>
-    </div>
-    <div style="display: flex; gap: 10px; padding: 10px 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);">
-      <i class="ti ti-check" style="font-size: 18px; color: var(--color-text-success); flex-shrink: 0;" aria-hidden="true"></i>
-      <div>
-        <p style="font-size: 14px; font-weight: 500; margin: 0;">Print and retype loop</p>
-        <p style="font-size: 12px; color: var(--color-text-secondary); margin: 2px 0 0 0;">Direct CSV to LSMW</p>
-      </div>
-    </div>
-    <div style="display: flex; gap: 10px; padding: 10px 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);">
-      <i class="ti ti-check" style="font-size: 18px; color: var(--color-text-success); flex-shrink: 0;" aria-hidden="true"></i>
-      <div>
-        <p style="font-size: 14px; font-weight: 500; margin: 0;">Weak audit trail</p>
-        <p style="font-size: 12px; color: var(--color-text-secondary); margin: 2px 0 0 0;">EXT_REF links SCADA lot</p>
-      </div>
-    </div>
-    <div style="display: flex; gap: 10px; padding: 10px 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);">
-      <i class="ti ti-check" style="font-size: 18px; color: var(--color-text-success); flex-shrink: 0;" aria-hidden="true"></i>
-      <div>
-        <p style="font-size: 14px; font-weight: 500; margin: 0;">Production delays</p>
-        <p style="font-size: 12px; color: var(--color-text-secondary); margin: 2px 0 0 0;">Sub-second per batch</p>
-      </div>
-    </div>
-    <div style="display: flex; gap: 10px; padding: 10px 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);">
-      <i class="ti ti-check" style="font-size: 18px; color: var(--color-text-success); flex-shrink: 0;" aria-hidden="true"></i>
-      <div>
-        <p style="font-size: 14px; font-weight: 500; margin: 0;">Missing reconciliation</p>
-        <p style="font-size: 12px; color: var(--color-text-secondary); margin: 2px 0 0 0;">YIELD vs SCRAP captured</p>
-      </div>
-    </div>
-  </div>
+  </section>
 
-  <h3 style="margin: 0 0 12px 0;">Bulk mode (big data)</h3>
-  <div style="background: var(--color-background-primary); border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); padding: 1rem 1.25rem;">
-    <p style="font-size: 13px; color: var(--color-text-secondary); margin: 0 0 12px 0;">DuckDB streaming engine — CSV in, SQL transform, CSV out. Constant memory regardless of size.</p>
-    <table style="width: 100%; font-size: 13px; border-collapse: collapse;">
-      <thead>
-        <tr style="border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-secondary);">
-          <th style="text-align: left; padding: 6px 8px; font-weight: 500;">Input rows</th>
-          <th style="text-align: right; padding: 6px 8px; font-weight: 500;">Input size</th>
-          <th style="text-align: right; padding: 6px 8px; font-weight: 500;">Time</th>
-          <th style="text-align: right; padding: 6px 8px; font-weight: 500;">Throughput</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr style="border-bottom: 0.5px solid var(--color-border-tertiary);"><td style="padding: 6px 8px;">5,062</td><td style="text-align: right; padding: 6px 8px;">0.9 MB</td><td style="text-align: right; padding: 6px 8px;">0.07 s</td><td style="text-align: right; padding: 6px 8px;">77K/s</td></tr>
-        <tr style="border-bottom: 0.5px solid var(--color-border-tertiary);"><td style="padding: 6px 8px;">506,200</td><td style="text-align: right; padding: 6px 8px;">92 MB</td><td style="text-align: right; padding: 6px 8px;">1.07 s</td><td style="text-align: right; padding: 6px 8px;">474K/s</td></tr>
-        <tr style="border-bottom: 0.5px solid var(--color-border-tertiary);"><td style="padding: 6px 8px;">5,062,000</td><td style="text-align: right; padding: 6px 8px;">925 MB</td><td style="text-align: right; padding: 6px 8px;">10.6 s</td><td style="text-align: right; padding: 6px 8px;">479K/s</td></tr>
-        <tr style="background: var(--color-background-info);"><td style="padding: 8px; font-weight: 500; color: var(--color-text-info);">~35,000,000</td><td style="text-align: right; padding: 8px; font-weight: 500; color: var(--color-text-info);">5 GB</td><td style="text-align: right; padding: 8px; font-weight: 500; color: var(--color-text-info);">~75 s</td><td style="text-align: right; padding: 8px; font-weight: 500; color: var(--color-text-info);">~480K/s</td></tr>
-      </tbody>
-    </table>
-  </div>
-</div>
+  <!-- INVENTORY -->
+  <section id="inventory" class="view">
+    <div class="card">
+      <h2>📊 Live Inventory</h2>
+      <div class="search-box">
+        <input type="text" id="invSearch" placeholder="Search items..." oninput="renderInventory()">
+      </div>
+      <div id="inventoryTableContainer">
+        <div class="empty-state">Upload Spare Parts CSV in Setup to view inventory.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  // ================= STATE & STORAGE =================
+  const DB = {
+    employees: JSON.parse(localStorage.getItem('gi_employees') || '[]'),
+    items: JSON.parse(localStorage.getItem('gi_items') || '[]'),
+    requests: JSON.parse(localStorage.getItem('gi_requests') || '[]'),
+    currentUser: localStorage.getItem('gi_current_user') || ''
+  };
+
+  function saveDB(key) { localStorage.setItem(`gi_${key}`, JSON.stringify(DB[key])); }
+  function showToast(msg, type='info') {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.style.background = type==='error'?'#dc2626': type==='success'?'#16a34a':'#1e293b';
+    t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 3000);
+  }
+
+  // ================= CSV PARSER =================
+  function parseCSV(text) {
+    const lines = text.trim().split(/\r?\n/);
+    if (lines.length < 2) return [];
+    const headers = lines[0].split(',').map(h=>h.trim().replace(/^"|"$/g,''));
+    return lines.slice(1).map(line => {
+      const values = []; let inQuotes = false, current = '';
+      for (let char of line) {
+        if (char === '"') { inQuotes = !inQuotes; }
+        else if (char === ',' && !inQuotes) { values.push(current.trim().replace(/^"|"$/g,'')); current=''; }
+        else { current += char; }
+      }
+      values.push(current.trim().replace(/^"|"$/g,''));
+      const row = {};
+      headers.forEach((h,i) => row[h] = values[i] || '');
+      return row;
+    });
+  }
+
+  function loadCSV(type, input) {
+    const file = input.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const data = parseCSV(e.target.result);
+      if (type==='employees') {
+        DB.employees = data.map(d=>({name:`${d['First Name']||d['First Name']||''} ${d['Middle Name']||''} ${d['Last Name']||''}`.trim(), dept:d.Department}));
+        saveDB('employees');
+      } else if (type==='items') {
+        DB.items = data.map(d=>({code:d['Item No.']||'', desc:d['Item Description']||'', stock:parseFloat(d['In Stock']||0), unit:d['Inventory UoM']||'pcs'}));
+        saveDB('items');
+      }
+      showToast(`✅ Loaded ${data.length} ${type}`, 'success');
+      refreshUI();
+    };
+    reader.readAsText(file);
+  }
+
+  // ================= UI RENDERING =================
+  function refreshUI() {
+    // Current User Dropdown
+    const userSel = document.getElementById('currentUser');
+    userSel.innerHTML = '<option value="">-- Select User --</option>' + DB.employees.map(e=>`<option value="${e.name}" ${DB.currentUser===e.name?'selected':''}>${e.name} (${e.dept})</option>`).join('');
+    document.getElementById('reqUserDisplay').textContent = DB.currentUser || 'Not set';
+
+    // Approver Dropdown (simulated as all employees)
+    document.getElementById('approverSelect').innerHTML = '<option value="">-- Select Approver --</option>' + DB.employees.slice(0,5).map(e=>`<option value="${e.name}">${e.name} (${e.dept})</option>`).join('');
+
+    // Item Datalist
+    document.getElementById('itemList').innerHTML = DB.items.map(i=>`<option value="${i.code}">${i.desc} (${i.stock} ${i.unit})</option>`).join('');
+
+    renderRequests();
+    renderInventory();
+    document.getElementById('setupStatus').textContent = `📊 Employees: ${DB.employees.length} | Items: ${DB.items.length} | Requests: ${DB.requests.length}`;
+  }
+
+  function switchTab(id) {
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+    event.target.classList.add('active');
+    if(id==='request') document.getElementById('reqUserDisplay').textContent = DB.currentUser || '⚠️ Set user in Setup';
+  }
+
+  function saveSetup() {
+    const sel = document.getElementById('currentUser').value;
+    if(!sel) return showToast('⚠️ Please select a current user','error');
+    DB.currentUser = sel; localStorage.setItem('gi_current_user', sel);
+    showToast('✅ Setup saved','success');
+    refreshUI();
+  }
+
+  function clearAllData() {
+    if(!confirm('⚠️ Clear ALL data from localStorage? This cannot be undone.')) return;
+    localStorage.removeItem('gi_employees'); localStorage.removeItem('gi_items'); localStorage.removeItem('gi_requests'); localStorage.removeItem('gi_current_user');
+    location.reload();
+  }
+
+  // ================= WORKFLOW LOGIC =================
+  function submitRequest(e) {
+    e.preventDefault();
+    if(!DB.currentUser) return showToast('⚠️ Set user in Setup tab first','error');
+    
+    const itemCode = document.getElementById('itemInput').value;
+    const item = DB.items.find(i=>i.code===itemCode);
+    if(!item) return showToast('❌ Invalid item code','error');
+    if(parseFloat(item.stock) < parseFloat(document.getElementById('qty').value)) {
+      return showToast(`❌ Insufficient stock. Available: ${item.stock} ${item.unit}`,'error');
+    }
+
+    const req = {
+      id: 'GI-' + Date.now().toString(36).toUpperCase(),
+      date: new Date().toLocaleString(),
+      requester: DB.currentUser,
+      approver: document.getElementById('approverSelect').value,
+      itemCode, itemDesc: item.desc,
+      qty: parseFloat(document.getElementById('qty').value),
+      unit: document.getElementById('unit').value || 'pcs',
+      justification: document.getElementById('justification').value.trim(),
+      status: 'Pending'
+    };
+    DB.requests.unshift(req);
+    saveDB('requests');
+    showToast('✅ Request submitted successfully!','success');
+    document.getElementById('requestForm').reset();
+    refreshUI();
+    switchTab('track');
+  }
+
+  function renderRequests() {
+    const container = document.getElementById('requestsTableContainer');
+    const search = document.getElementById('trackSearch').value.toLowerCase();
+    const filtered = DB.requests.filter(r => 
+      r.id.toLowerCase().includes(search) || 
+      r.requester.toLowerCase().includes(search) || 
+      r.status.toLowerCase().includes(search)
+    );
+    if(filtered.length===0) { container.innerHTML='<div class="empty-state">No matching requests.</div>'; return; }
+
+    container.innerHTML = `<table><thead><tr><th>ID</th><th>Date</th><th>Requester</th><th>Approver</th><th>Item</th><th>Qty</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+    ${filtered.map(r=>`<tr>
+      <td><strong>${r.id}</strong></td>
+      <td>${r.date}</td>
+      <td>${r.requester}</td>
+      <td>${r.approver}</td>
+      <td title="${r.itemDesc}">${r.itemCode}</td>
+      <td>${r.qty} ${r.unit}</td>
+      <td><span class="badge badge-${r.status.toLowerCase()}">${r.status}</span></td>
+      <td class="actions">
+        ${r.status==='Pending' ? `<button class="btn btn-sm btn-success" onclick="updateStatus('${r.id}','Approved')">✅</button> <button class="btn btn-sm btn-danger" onclick="updateStatus('${r.id}','Rejected')">❌</button>` : ''}
+        ${r.status==='Approved' ? `<button class="btn btn-sm btn-primary" onclick="updateStatus('${r.id}','Released')">📦 Release</button>` : ''}
+      </td>
+    </tr>`).join('')}</tbody></table>`;
+  }
+
+  function updateStatus(id, newStatus) {
+    const req = DB.requests.find(r=>r.id===id);
+    if(!req) return;
+    req.status = newStatus;
+    if(newStatus==='Released') {
+      const item = DB.items.find(i=>i.code===req.itemCode);
+      if(item) { item.stock = Math.max(0, parseFloat(item.stock) - req.qty); saveDB('items'); }
+    }
+    saveDB('requests');
+    showToast(`✅ Status updated to ${newStatus}`,'success');
+    refreshUI();
+  }
+
+  function renderInventory() {
+    const container = document.getElementById('inventoryTableContainer');
+    const search = document.getElementById('invSearch').value.toLowerCase();
+    const filtered = DB.items.filter(i => i.code.toLowerCase().includes(search) || i.desc.toLowerCase().includes(search));
+    if(filtered.length===0) { container.innerHTML='<div class="empty-state">No items found.</div>'; return; }
+
+    container.innerHTML = `<table><thead><tr><th>Item No.</th><th>Description</th><th>In Stock</th><th>Unit</th><th>Status</th></tr></thead><tbody>
+    ${filtered.map(i=>`<tr>
+      <td><strong>${i.code}</strong></td>
+      <td>${i.desc}</td>
+      <td style="font-weight:600; color:${parseFloat(i.stock)<=0?'var(--danger)':parseFloat(i.stock)<10?'var(--warning)':'var(--success)'}">${i.stock}</td>
+      <td>${i.unit}</td>
+      <td>${parseFloat(i.stock)<=0?'<span class="badge badge-rejected">OUT OF STOCK</span>':parseFloat(i.stock)<10?'<span class="badge badge-pending">LOW STOCK</span>':'<span class="badge badge-approved">IN STOCK</span>'}</td>
+    </tr>`).join('')}</tbody></table>`;
+  }
+
+  function exportRequests() {
+    if(DB.requests.length===0) return showToast('⚠️ No requests to export','error');
+    const csv = ['ID,Date,Requester,Approver,ItemCode,Qty,Unit,Justification,Status'];
+    DB.requests.forEach(r => csv.push(`${r.id},"${r.date}","${r.requester}","${r.approver}","${r.itemCode}",${r.qty},${r.unit},"${r.justification.replace(/"/g,'""')}",${r.status}`));
+    downloadFile('goods_issue_requests.csv', csv.join('\n'));
+    showToast('✅ Exported','success');
+  }
+
+  function downloadFile(filename, content) {
+    const blob = new Blob([content], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url);
+  }
+
+  // Init
+  refreshUI();
+  if(DB.currentUser) document.getElementById('reqUserDisplay').textContent = DB.currentUser;
+</script>
+</body>
+</html>
